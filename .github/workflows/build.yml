@@ -1,0 +1,42 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Tuist
+        run: curl -Ls https://install.tuist.io | bash
+
+      - name: Fetch Dependencies and Generate Project
+        run: |
+          tuist install
+          tuist generate --no-open
+
+      - name: Build and Archive
+        run: |
+          # This command builds the app without requiring a paid developer account
+          xcodebuild archive \
+            -workspace XerlabsWebOS.xcworkspace \
+            -scheme XerlabsWebOS \
+            -configuration Release \
+            -archivePath ./build/XerlabsWebOS.xcarchive \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ENTITLEMENTS_REQUIRED=NO
+
+      - name: Create IPA (Sideload Ready)
+        run: |
+          mkdir -p Payload
+          cp -r ./build/XerlabsWebOS.xcarchive/Products/Applications/*.app ./Payload/
+          zip -r XerlabsWebOS.ipa Payload
+
+      - name: Upload Finished IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPad-App-Package
+          path: XerlabsWebOS.ipa
