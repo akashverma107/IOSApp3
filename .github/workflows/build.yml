@@ -1,6 +1,10 @@
 name: Build IPA
 on: [push, workflow_dispatch]
 
+# This env block fixes the Node.js 20 deprecation warning
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build:
     runs-on: macos-latest
@@ -18,7 +22,6 @@ jobs:
 
       - name: Build and Archive
         run: |
-          # This command builds the app without requiring a paid developer account
           xcodebuild archive \
             -workspace XerlabsWebOS.xcworkspace \
             -scheme XerlabsWebOS \
